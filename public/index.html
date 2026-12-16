@@ -26,7 +26,7 @@
           <span class="logo-sub">Live · Sorted Sets · ioredis</span>
         </div>
       </div>
-      <div class="redis-badge">
+      <div class="redis-badge" role="status">
         <span class="redis-dot" id="redisDot"></span>
         <span id="redisStatus">Connecting…</span>
       </div>
@@ -75,7 +75,7 @@
         <!-- Add Score -->
         <div class="card" id="addScoreCard">
           <div class="card-header">
-            <span class="card-icon">🎯</span>
+            <span class="card-icon" aria-hidden="true">🎯</span>
             <div>
               <h2 class="card-title">Add Score</h2>
               <p class="card-desc">ZINCRBY game_leaderboard</p>
@@ -83,43 +83,43 @@
           </div>
           <div class="form-group">
             <label for="scoreUserId">User ID</label>
-            <input type="text" id="scoreUserId" placeholder="e.g. player_42" />
+            <input type="text" id="scoreUserId" placeholder="e.g. player_42" maxlength="40" autocomplete="off" />
           </div>
           <div class="form-group">
             <label for="scorePoints">Points to Add</label>
-            <input type="number" id="scorePoints" placeholder="e.g. 100" value="50" />
+            <input type="number" id="scorePoints" placeholder="e.g. 100" value="50" min="-1000000" max="1000000" />
           </div>
           <button class="btn btn-primary" id="addScoreBtn" onclick="addScore()">
             <span>Add Points</span>
-            <span class="btn-arrow">→</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
-          <div class="response-box" id="addScoreResponse"></div>
+          <div class="response-box" id="addScoreResponse" role="status"></div>
         </div>
 
         <!-- View Post -->
         <div class="card">
           <div class="card-header">
-            <span class="card-icon">👁️</span>
+            <span class="card-icon" aria-hidden="true">👁️</span>
             <div>
               <h2 class="card-title">Increment Post View</h2>
-              <p class="card-desc">INCR post:{id}:views</p>
+              <p class="card-desc">HINCRBY post_views {id} 1</p>
             </div>
           </div>
           <div class="form-group">
             <label for="postId">Post ID</label>
-            <input type="text" id="postId" placeholder="e.g. post_7" />
+            <input type="text" id="postId" placeholder="e.g. post_7" maxlength="40" autocomplete="off" />
           </div>
           <button class="btn btn-secondary" onclick="incrementView()">
             <span>Increment View</span>
-            <span class="btn-arrow">→</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
-          <div class="response-box" id="viewResponse"></div>
+          <div class="response-box" id="viewResponse" role="status"></div>
         </div>
 
         <!-- Rank Lookup -->
         <div class="card">
           <div class="card-header">
-            <span class="card-icon">🔍</span>
+            <span class="card-icon" aria-hidden="true">🔍</span>
             <div>
               <h2 class="card-title">Look Up Rank</h2>
               <p class="card-desc">ZREVRANK game_leaderboard</p>
@@ -127,27 +127,27 @@
           </div>
           <div class="form-group">
             <label for="rankUserId">User ID</label>
-            <input type="text" id="rankUserId" placeholder="e.g. player_42" />
+            <input type="text" id="rankUserId" placeholder="e.g. player_42" maxlength="40" autocomplete="off" />
           </div>
           <button class="btn btn-accent" onclick="lookupRank()">
             <span>Get Rank</span>
-            <span class="btn-arrow">→</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
-          <div class="response-box" id="rankResponse"></div>
+          <div class="response-box" id="rankResponse" role="status"></div>
         </div>
 
         <!-- Reset -->
         <div class="card card-danger">
           <div class="card-header">
-            <span class="card-icon">🗑️</span>
+            <span class="card-icon" aria-hidden="true">🗑️</span>
             <div>
               <h2 class="card-title">Reset Leaderboard</h2>
-              <p class="card-desc">DEL game_leaderboard</p>
+              <p class="card-desc">DEL game_leaderboard post_views</p>
             </div>
           </div>
           <button class="btn btn-danger" id="resetBtn" onclick="resetLeaderboard()">
             <span>Clear All Data</span>
-            <span class="btn-arrow">→</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
         </div>
 
@@ -161,7 +161,7 @@
             <p class="lb-desc">ZREVRANGE game_leaderboard 0 9 WITHSCORES</p>
           </div>
           <button class="btn btn-refresh" onclick="fetchLeaderboard()">
-            <span id="refreshIcon">↻</span> Refresh
+            <span id="refreshIcon" aria-hidden="true">↻</span> Refresh
           </button>
         </div>
 
@@ -182,7 +182,7 @@
         <h3 class="log-title">⌨️ Redis Command Log</h3>
         <button class="btn-clear" onclick="clearLog()">Clear</button>
       </div>
-      <div class="log-body" id="commandLog">
+      <div class="log-body" id="commandLog" role="log" aria-label="Command log">
         <div class="log-entry log-info">Waiting for commands…</div>
       </div>
     </section>

@@ -23,7 +23,7 @@ function avatarColor(userId) {
 }
 
 function avatarInitials(userId) {
-  return String(userId).slice(0, 2).toUpperCase();
+  return Array.from(String(userId)).slice(0, 2).join("").toUpperCase();
 }
 
 function fmtTime() {
@@ -153,7 +153,7 @@ function renderLeaderboard(leaderboard) {
     return `
     <div class="lb-item" style="animation-delay:${delay}ms; position:relative;">
       <div class="lb-rank ${rankClass(player.rank)}">${rankEmoji(player.rank)}</div>
-      <div class="lb-avatar" style="background:${color};">${avatarInitials(player.userId)}</div>
+      <div class="lb-avatar" style="background:${color};">${escHtml(avatarInitials(player.userId))}</div>
       <div class="lb-info">
         <div class="lb-user">${escHtml(player.userId)}</div>
         <div class="lb-meta" style="position:relative; height:6px; margin-top:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden;">
@@ -171,7 +171,7 @@ function renderLeaderboard(leaderboard) {
 function escHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 // ─── Add Score (ZINCRBY) ──────────────────────────────────────────────────────
@@ -183,7 +183,9 @@ async function addScore() {
   if (!userId)              return showResponse("addScoreResponse", "⚠️ Enter a User ID", true);
   if (rawPoints === "")     return showResponse("addScoreResponse", "⚠️ Enter a points value", true);
   const points = Number(rawPoints);
-  if (isNaN(points))        return showResponse("addScoreResponse", "⚠️ Points must be a number", true);
+  if (!Number.isFinite(points) || Math.abs(points) > 1000000)
+    return showResponse("addScoreResponse", "⚠️ Points must be a number between -1,000,000 and 1,000,000", true);
+  if (userId.length > 40)   return showResponse("addScoreResponse", "⚠️ User ID can be at most 40 characters", true);
 
   try {
     log(`POST /leaderboard/score  { userId: "${userId}", points: ${points} }  →  ZINCRBY game_leaderboard ${points} ${userId}`, "cmd");
@@ -206,14 +208,15 @@ async function addScore() {
   }
 }
 
-// ─── Increment View (INCR) ────────────────────────────────────────────────────
+// ─── Increment View (HINCRBY) ────────────────────────────────────────────────────
 
 async function incrementView() {
   const postId = document.getElementById("postId").value.trim();
   if (!postId) return showResponse("viewResponse", "⚠️ Enter a Post ID", true);
+  if (postId.length > 40) return showResponse("viewResponse", "⚠️ Post ID can be at most 40 characters", true);
 
   try {
-    log(`POST /post/${postId}/view  →  ZSCORE check then INCR post:${postId}:views`, "cmd");
+    log(`POST /post/${postId}/view  →  ZSCORE check then HINCRBY post_views ${postId} 1`, "cmd");
 
     // encodeURIComponent prevents IDs with / or spaces from breaking the URL
     const res  = await fetch(`${API}/post/${encodeURIComponent(postId)}/view`, { method: "POST" });
@@ -221,8 +224,8 @@ async function incrementView() {
 
     if (!data.success) throw new Error(data.error);
 
-    showResponse("viewResponse", `✅ post:${postId}:views  →  ${data.totalViews} views`);
-    log(`✅ post:${postId}:views = ${data.totalViews}`, "success");
+    showResponse("viewResponse", `✅ ${postId}  →  ${data.totalViews} views`);
+    log(`✅ ${postId} has ${data.totalViews} views`, "success");
   } catch (err) {
     showResponse("viewResponse", `❌ ${err.message}`, true);
     log(`❌ ${err.message}`, "error");
@@ -234,6 +237,7 @@ async function incrementView() {
 async function lookupRank() {
   const userId = document.getElementById("rankUserId").value.trim();
   if (!userId) return showResponse("rankResponse", "⚠️ Enter a User ID", true);
+  if (userId.length > 40) return showResponse("rankResponse", "⚠️ User ID can be at most 40 characters", true);
 
   try {
     log(`GET /leaderboard/${userId}/rank  →  ZREVRANK game_leaderboard ${userId}`, "cmd");
@@ -282,13 +286,13 @@ async function resetLeaderboard() {
   btn.style.background = "";
 
   try {
-    log("DELETE /leaderboard/reset  →  DEL game_leaderboard", "cmd");
+    log("DELETE /leaderboard/reset  →  DEL game_leaderboard post_views", "cmd");
     const res  = await fetch(`${API}/leaderboard/reset`, { method: "DELETE" });
     const data = await res.json();
 
     if (!data.success) throw new Error(data.error ?? "Reset failed");
 
-    log(`✅ Leaderboard cleared (${data.keysDeleted} key deleted from Redis)`, "success");
+    log(`✅ Leaderboard cleared (${data.keysDeleted} keys deleted from Redis)`, "success");
 
     // Render empty state directly — avoids the fetchInFlight race condition
     renderLeaderboard([]);
