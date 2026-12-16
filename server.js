@@ -15,7 +15,9 @@ redis.on("ready", () => console.log("Redis connected"));
 redis.on("error", (err) => console.error("Redis error:", err.message));
 redis.on("close", () => console.warn("Redis connection closed"));
 
-const server = createApp(redis).listen(PORT, () => {
+const server = createApp(redis).listen(PORT, (err) => {
+  // Express 5 reports listen errors here, for example a port already in use.
+  if (err) throw err;
   console.log(`Server listening on http://localhost:${PORT}`);
 });
 

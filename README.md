@@ -1,13 +1,15 @@
 # Redis Live Leaderboard
 
-An Express and ioredis API that keeps a game leaderboard in a Redis sorted set, with a small static dashboard.
+An Express and ioredis API that keeps a game leaderboard in a Redis sorted set, with a sports-ground scoreboard as its dashboard.
 
 ![Node.js](https://img.shields.io/badge/Node.js-22.9%2B-339933?logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
-![ioredis](https://img.shields.io/badge/ioredis-5-DC382D)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)
+![ioredis](https://img.shields.io/badge/ioredis-6-DC382D)
 ![Tests](https://img.shields.io/badge/tests-node%3Atest-informational)
 ![License](https://img.shields.io/badge/license-ISC-blue)
+
+![The dashboard: a painted scoreboard with name planks and number plates, next to the forms](docs/screenshot.png)
 
 ## Features
 
@@ -18,7 +20,9 @@ An Express and ioredis API that keeps a game leaderboard in a Redis sorted set, 
 - JSON errors for everything: 400 for bad input, 404 for unknown users and routes, 503 when Redis is unavailable, 500 with a generic message otherwise.
 - Requests fail immediately with 503 while Redis is down (no offline command queue). The client reconnects with a delay that grows by 200 ms per attempt, capped at 5 seconds.
 - Graceful shutdown on SIGINT and SIGTERM: the HTTP server and the Redis connection are closed.
-- Dashboard in `public/` served from the same origin; names are HTML-escaped before rendering.
+- Dashboard in `public/`, served from the same origin with no build step. It reads the top ten every 5 seconds: changed digits flip and names trade places when ranks change.
+- The dashboard names the last Redis command, says in plain words what it did, and keeps a log of the commands. When Redis is down the flag drops and the last known scores stay up, marked as possibly old.
+- Names are written as text, never as HTML.
 
 ## Flow
 
@@ -72,7 +76,7 @@ npm start
 
 Open http://localhost:3000. Stop Redis with `docker compose down` (add `-v` to delete the data volume).
 
-The Compose file starts `redis:7-alpine` as project `redis-leaderboard`, with a healthcheck and a named volume, and publishes the port on 127.0.0.1 only. If port 6379 is already taken on your machine, start it on another port and point the app at it:
+The Compose file starts `redis:8-alpine` as project `redis-leaderboard`, with a healthcheck and a named volume, and publishes the port on 127.0.0.1 only. If port 6379 is already taken on your machine, start it on another port and point the app at it:
 
 ```bash
 REDIS_PORT=6390 docker compose up -d
@@ -108,8 +112,11 @@ Covered: adding and accumulating scores, ranking order and the top-10 limit, ran
 ```
 app.js                 createApp(redis): routes, validation, error handlers
 server.js              reads the environment, connects to Redis, starts the server
-public/                static dashboard (index.html, style.css, app.js)
+public/app.js          forms, refresh, connection state
+public/board.js        scoreboard: places, planks, flipping plates
+public/commands.js     plain-words explanations and the command log
+public/                also index.html, style.css and two SVG files
 test/api.test.mjs      API tests
-docker-compose.yml     Redis 7 for local use
+docker-compose.yml     Redis 8 for local use
 .env.example           environment variable template
 ```

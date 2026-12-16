@@ -29,16 +29,13 @@ function createApp(redis) {
     next();
   }
 
-  // Forward rejected promises to the error handler (Express 4 does not).
-  const route = (fn) => (req, res, next) => fn(req, res).catch(next);
-
-  app.get("/ping", requireRedis, route(async (req, res) => {
+  app.get("/ping", requireRedis, async (req, res) => {
     const pong = await redis.ping();
     res.json({ success: true, redis: pong, status: redis.status });
-  }));
+  });
 
   // HINCRBY post_views {id} 1, only for ids that exist in the leaderboard.
-  app.post("/post/:id/view", requireRedis, route(async (req, res) => {
+  app.post("/post/:id/view", requireRedis, async (req, res) => {
     const id = cleanId(req.params.id);
     if (!id) return res.status(400).json({ success: false, error: idError });
 
@@ -55,17 +52,17 @@ function createApp(redis) {
       totalViews,
       redisCommand: `HINCRBY ${VIEWS_KEY} ${id} 1`,
     });
-  }));
+  });
 
-  app.get("/post/:id/views", requireRedis, route(async (req, res) => {
+  app.get("/post/:id/views", requireRedis, async (req, res) => {
     const id = cleanId(req.params.id);
     if (!id) return res.status(400).json({ success: false, error: idError });
     const count = await redis.hget(VIEWS_KEY, id);
     res.json({ success: true, postId: id, totalViews: count === null ? 0 : Number(count) });
-  }));
+  });
 
   // Body: { userId: string (1-40 chars), points: finite number, |points| <= 1,000,000 }
-  app.post("/leaderboard/score", requireRedis, route(async (req, res) => {
+  app.post("/leaderboard/score", requireRedis, async (req, res) => {
     const body = req.body;
     if (body === null || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({ success: false, error: "Request body must be a JSON object" });
@@ -93,9 +90,9 @@ function createApp(redis) {
       newTotalScore: parseFloat(newScore),
       redisCommand: `ZINCRBY ${LEADERBOARD_KEY} ${points} ${userId}`,
     });
-  }));
+  });
 
-  app.get("/leaderboard", requireRedis, route(async (req, res) => {
+  app.get("/leaderboard", requireRedis, async (req, res) => {
     // Flat array: [member1, score1, member2, score2, ...]
     const raw = await redis.zrevrange(LEADERBOARD_KEY, 0, 9, "WITHSCORES");
     const leaderboard = [];
@@ -108,10 +105,10 @@ function createApp(redis) {
       redisCommand: `ZREVRANGE ${LEADERBOARD_KEY} 0 9 WITHSCORES`,
       leaderboard,
     });
-  }));
+  });
 
   // Registered before /leaderboard/:userid/rank so the path is not shadowed.
-  app.delete("/leaderboard/reset", requireRedis, route(async (req, res) => {
+  app.delete("/leaderboard/reset", requireRedis, async (req, res) => {
     const results = await redis.multi().del(LEADERBOARD_KEY).del(VIEWS_KEY).exec();
     let keysDeleted = 0;
     for (const [err, n] of results) {
@@ -124,9 +121,9 @@ function createApp(redis) {
       keysDeleted,
       redisCommand: `DEL ${LEADERBOARD_KEY} ${VIEWS_KEY}`,
     });
-  }));
+  });
 
-  app.get("/leaderboard/:userid/rank", requireRedis, route(async (req, res) => {
+  app.get("/leaderboard/:userid/rank", requireRedis, async (req, res) => {
     const userId = cleanId(req.params.userid);
     if (!userId) return res.status(400).json({ success: false, error: idError });
 
@@ -149,7 +146,7 @@ function createApp(redis) {
       score: parseFloat(score),
       redisCommand: `ZREVRANK ${LEADERBOARD_KEY} ${userId}  (+ ZSCORE in pipeline)`,
     });
-  }));
+  });
 
   app.use((req, res) => {
     res.status(404).json({ success: false, error: "Not found" });
