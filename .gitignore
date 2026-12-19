@@ -2,3 +2,17 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# Shared rules from the former DevGami/projects repo
+.venv/
+__pycache__/
+*.pyc
+.env.local
+.env.*.local
+.next/
+e2e-report/
+test-results/
+*.mp3
+*.m4v
+Thumbs.db
+INTERVIEW_*.md

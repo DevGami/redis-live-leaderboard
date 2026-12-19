@@ -67,8 +67,8 @@ Ranks in responses start at 1 (Redis ranks start at 0).
 Requirements: Node.js 22.9 or newer (the npm scripts use `--env-file-if-exists`), and Docker for the Redis container.
 
 ```bash
-git clone https://github.com/DevGami/projects.git
-cd projects/03-backend-systems/redis-live-leaderboard
+git clone https://github.com/DevGami/redis-live-leaderboard.git
+cd redis-live-leaderboard
 docker compose up -d
 npm install
 npm start
